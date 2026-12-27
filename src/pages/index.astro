@@ -1,0 +1,289 @@
+---
+import '@fontsource-variable/archivo';
+import '@fontsource/jersey-10/latin.css';
+import '../styles/site.css';
+import { meaning, word, words } from '../art/bangla.ts';
+import { branch, card, cat, envelope, moon, paper, projects as icons, sun } from '../art/icons.ts';
+import { crow, worker } from '../art/people.ts';
+import { C } from '../art/pix.ts';
+import { gantry, parliament } from '../art/places.ts';
+import { dataUri } from '../art/png.ts';
+import { sign } from '../art/sign.ts';
+import { beam, hatch, jib, trolley } from '../art/steel.ts';
+import Sprite from '../components/Sprite.astro';
+import Stage from '../components/Stage.astro';
+import { jobs, links, modules, skills, smallProjects } from '../data/site.ts';
+import jersey from '@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2?url';
+import { HEIGHT as HALL } from '../scenes/factory.ts';
+import { HEIGHT as GRID, WIDTH as GRID_WIDTH } from '../scenes/pages.ts';
+import { HEIGHT as SCHOOL } from '../scenes/school.ts';
+
+const title = 'Mohammad Rakib Imtiaz, Software Engineer in Dhaka';
+const description = 'Software engineer in Dhaka who builds ERP systems with Oracle APEX and backends with Python.';
+
+const steel: [number, number, number] = [C.orange, C.orangeDark, C.orangeLight];
+const name = sign(['MOHAMMAD', 'RAKIB', 'IMTIAZ'], [steel, steel, steel]);
+// The word form shown first; it has all three parts.
+const first = words.length - 1;
+const colours = { stem: C.ink, form: C.orangeDark, case: C.blueDark };
+// Strips that the style sheet repeats across the page.
+const strips = Object.entries({ jib, beam, hatch }).map(([key, art]) => `--art-${key}:url(${dataUri(art)})`).join(';');
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={Astro.site} />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={Astro.site} />
+    <meta property="og:image" content={new URL('/og.png', Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="preload" as="font" type="font/woff2" href={jersey} crossorigin />
+    <style is:inline set:html={`:root{${strips};--sign-w:${name.width};--sign-h:${name.height}}`}></style>
+    <script is:inline>
+      // Before the first paint: the chosen theme, and art pixels that are whole screen pixels.
+      (() => {
+        const root = document.documentElement;
+        try { const t = localStorage.getItem('theme'); if (t) root.dataset.theme = t; } catch {}
+        const fit = () => {
+          const dpr = devicePixelRatio || 1;
+          const w = innerWidth;
+          const px = Math.max(1, Math.round((w >= 1680 && innerHeight >= 860 ? 4 : w >= 1218 ? 3 : 2) * dpr)) / dpr;
+          const room = Math.min((w - 14) / 216, w >= 900 ? w * 0.0026 : 3.4);
+          const whole = Math.floor(room * dpr) / dpr;
+          root.style.setProperty('--px', px + 'px');
+          root.style.setProperty('--sign', (w >= 1218 ? px : whole > room * 0.85 ? whole : room) + 'px');
+        };
+        fit();
+        addEventListener('resize', fit);
+      })();
+    </script>
+    <noscript><style>.hall .stage, .job .stage, .pair .stage, .controls, .forms, #theme { display: none !important; }</style></noscript>
+  </head>
+  <body>
+    <a class="skip button" href="#main">Skip to content</a>
+    <header class="top">
+      <Sprite art={trolley} class="trolley" />
+      <div class="wrap">
+        <nav aria-label="Main">
+          <a class="tag" href="#work">Work</a>
+          <a class="tag" href="#projects">Projects</a>
+          <a class="tag" href="#skills">Skills</a>
+          <a class="tag" href="#contact">Contact</a>
+        </nav>
+        <button class="tag" id="theme" type="button" aria-label="Switch between day and night">
+          <Sprite art={sun} class="for-night" />
+          <Sprite art={moon} class="for-day" />
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <Stage scene="sky" />
+        <div class="wrap">
+          <h1 class="sign">
+            <span class="sr">Mohammad Rakib Imtiaz</span>
+            <Sprite art={name.back} class="scaffold" />
+            {name.letters.map((l, i) => (
+              <span class:list={['letter', { perch: l.row === 0 }]} style={`--x:${l.x};--y:${l.y};--i:${i}`} aria-hidden="true"><Sprite art={l.art} /></span>
+            ))}
+            <Sprite art={crow} class="crow" />
+          </h1>
+          <div class="intro box">
+            <p class="role">Software engineer, Dhaka</p>
+            <p>
+              I work on ERP systems in Oracle APEX and PL/SQL at Confidence Software. Before that I wrote Python
+              backends at Monico Technologies and did a master’s in data science and AI at Chalmers in Sweden.
+            </p>
+            <p class="actions">
+              <a class="button" href={`mailto:${links.email}`}><Sprite art={envelope} />Email</a>
+              <a class="button white" href={links.github}><Sprite art={branch} />GitHub</a>
+              <a class="button white" href={links.linkedin}><Sprite art={card} />LinkedIn</a>
+            </p>
+          </div>
+        </div>
+      </section>
+      <div class="beam" aria-hidden="true"></div>
+
+      <section class="line" aria-labelledby="line-title">
+        <div class="hall">
+          <div class="floor">
+            <Stage scene="factory" rows={HALL} />
+            <ol class="stations">
+              {modules.map((m) => (
+                <li>
+                  <button type="button" class:list={{ own: m.own }} aria-pressed="false" data-name={m.name} data-about={m.about}>
+                    <strong>{m.name}</strong>
+                    <span>{m.own ? 'Built' : 'Assisted'}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+        <div class="desk">
+          <div class="wrap">
+            <div>
+              <h2 id="line-title">How an order moves through the ERP</h2>
+              <p id="station-text" aria-live="polite">
+                Every steel order goes through seven modules. I built five of them and assisted with two.
+                Choose one to see what it does.
+              </p>
+            </div>
+            <div class="controls">
+              <p class="count"><span id="waiting">0</span> waiting <span id="billed">000</span> billed</p>
+              <button class="button" id="new-order" type="button">New order</button>
+              <button class="button white" id="pause" type="button">Pause</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="work" id="work">
+        <div class="wrap">
+          <h2>Work</h2>
+          {jobs.map((job) => (
+            <article class="job box">
+              <div class="about">
+                <h3>{job.company}</h3>
+                <p class="role">{job.role}<span>{job.dates}</span></p>
+                <ul>{job.points.map((point) => <li>{point}</li>)}</ul>
+              </div>
+              <Stage scene={job.picture.scene} label={job.picture.label} rows={GRID} class="fill" />
+            </article>
+          ))}
+        </div>
+      </section>
+      <div class="beam" aria-hidden="true"><Sprite art={cat} class="cat" /></div>
+
+      <section class="projects" id="projects">
+        <div class="wrap">
+          <h2>Projects</h2>
+          <div class="pair">
+            <article class="box">
+              <Stage scene="school" rows={SCHOOL} label="Staff checking in on their phones in front of a school" />
+              <div class="about">
+                <h3>School ERP</h3>
+                <p>
+                  I developed the academic, admin, admission, exam and marks modules, with access set for each role and page.
+                  Employees check in from an approved place on a registered device.
+                </p>
+                <p class="tools">Oracle APEX, PL/SQL, JavaScript, Docker</p>
+              </div>
+            </article>
+            <article class="box">
+              <div class="grammar" style={`--rows:${SCHOOL}`}>
+                {words.map((w, i) => (
+                  <div class="word" hidden={i !== first}>
+                    <img src={dataUri(word(w, colours))} width={w.width} height="24" alt={w.bangla} lang="bn" style={`--w:${w.width}`} />
+                    <p>
+                      {w.parts.map((p) => <span class={p.is}><b lang="bn">{p.text}</b> {meaning[p.text]}</span>)}
+                    </p>
+                  </div>
+                ))}
+                <div class="forms" role="group" aria-label="Word form">
+                  {words.map((w, i) => <button type="button" class="tag" aria-pressed={String(i === first)}>{w.english}</button>)}
+                </div>
+              </div>
+              <div class="about">
+                <h3><a href={`${links.github}/gf-rgl`}>Bangla grammar library</a></h3>
+                <p>
+                  For my master’s thesis I wrote a computer grammar of Bangla, then used it to generate
+                  Bangla descriptions for Wikidata. The word forms above come from it.
+                </p>
+                <p class="tools">Grammatical Framework, Python</p>
+              </div>
+            </article>
+          </div>
+
+          <h3 class="sub">Machine learning and data</h3>
+          <ul class="tiles">
+            {smallProjects.map((p) => (
+              <li class="box">
+                <div class="picture"><Sprite art={icons[p.picture]} /></div>
+                <div class="about">
+                  <h4><a href={p.url}>{p.name}</a></h4>
+                  <p>{p.text}</p>
+                  <p class="tools">{p.tools}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+      <div class="beam" aria-hidden="true"><Sprite art={worker} class="walker" /></div>
+
+      <section class="skills" id="skills">
+        <div class="wrap">
+          <h2>Skills</h2>
+          <dl class="rack">
+            {skills.map(([group, list]) => (
+              <div>
+                <dt>{group}</dt>
+                {list.map((s) => <dd>{s}</dd>)}
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <div class="beam" aria-hidden="true"></div>
+
+      <section class="education">
+        <div class="wrap">
+          <h2>Education</h2>
+          <div class="schools">
+            <article class="box">
+              <div class="view"><Sprite art={gantry} label="The Eriksberg crane in Gothenburg harbour" /></div>
+              <div class="about">
+                <h3>MSc in Data Science and AI</h3>
+                <p>Chalmers University of Technology, Gothenburg, Sweden</p>
+                <p class="tools">2023 – 2025</p>
+              </div>
+            </article>
+            <article class="box">
+              <div class="view"><Sprite art={parliament} label="The National Parliament in Dhaka" /></div>
+              <div class="about">
+                <h3>BSc in Computer Science and Engineering</h3>
+                <p>North South University, Dhaka</p>
+                <p class="tools">2016 – 2020</p>
+              </div>
+            </article>
+            <article class="box">
+              <div class="view desk-top"><Sprite art={paper} /></div>
+              <div class="about">
+                <h3><a href={links.paper}>Evaluation of Transfer Learning for Mask Detection</a></h3>
+                <p>Published paper, Journal of Computer Science</p>
+                <p class="tools">2022</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+      <div class="beam" aria-hidden="true"></div>
+    </main>
+
+    <footer class="contact" id="contact">
+      <Stage scene="street" />
+      <div class="wrap">
+        <div class="box">
+          <h2>Contact</h2>
+          <p><a href={`mailto:${links.email}`}>{links.email}</a></p>
+          <p class="actions">
+            <a class="button" href={links.github}><Sprite art={branch} />GitHub</a>
+            <a class="button" href={links.linkedin}><Sprite art={card} />LinkedIn</a>
+          </p>
+        </div>
+      </div>
+    </footer>
+    <script>import '../scripts/main.ts';</script>
+  </body>
+</html>

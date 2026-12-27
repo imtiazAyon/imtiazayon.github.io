@@ -1,0 +1,22 @@
+---
+// A still picture, or a strip of frames that the CSS plays.
+import { dataUri } from '../art/png.ts';
+import { strip, type Pix } from '../art/pix.ts';
+
+interface Props {
+  art: Pix | Pix[];
+  /** What the picture shows; leave it out when the picture is only decoration. */
+  label?: string;
+  class?: string;
+}
+const { art, label, class: name } = Astro.props;
+const frames = Array.isArray(art) ? art : [art];
+const [{ w, h }] = frames;
+---
+<span
+  class:list={['sprite', name]}
+  style={`--w:${w};--h:${h};--frames:${frames.length};background-image:url(${dataUri(strip(frames))})`}
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : 'true'}
+></span>

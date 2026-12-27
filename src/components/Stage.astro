@@ -1,0 +1,14 @@
+---
+// The frame of a moving picture; scripts/main.ts puts the scene with this name in it.
+interface Props {
+  scene: string;
+  /** Height in art pixels; the picture fills taller frames too. */
+  rows?: number;
+  label?: string;
+  class?: string;
+}
+const { scene, rows, label, class: name } = Astro.props;
+---
+<div class:list={['stage', name]} style={rows ? `--rows:${rows}` : undefined}>
+  <canvas data-scene={scene} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}></canvas>
+</div>
