@@ -33,6 +33,32 @@ KSSSSSK....K.
 ..KKSSSSKK...
 ....KKKK.....`, key);
 
+export const pause = art(`
+KKKK...KKKK
+KYYK...KYYK
+KYYK...KYYK
+KYYK...KYYK
+KYYK...KYYK
+KYYK...KYYK
+KYYK...KYYK
+KYYK...KYYK
+KYYK...KYYK
+KYYK...KYYK
+KKKK...KKKK`, key);
+
+export const play = art(`
+KKK........
+KGGKK......
+KGGGGKK....
+KGGGGGGKK..
+KGGGGGGGGK.
+KGGGGGGGGGK
+KGGGGGGGGK.
+KGGGGGGKK..
+KGGGGKK....
+KGGKK......
+KKK........`, key);
+
 export const envelope = art(`
 KKKKKKKKKKKKK
 KWKWWWWWWWKWK

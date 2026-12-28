@@ -153,11 +153,11 @@ export function street(): Scene {
         blit(p, frame, Math.round(b.x), Math.round(wire(b.hx + 7, 0) + b.y) - 11, flying ? b.vx < 0 !== b.away < 1.2 : b.flip);
       }
       const s = stall();
-      for (const q of people) if (q.v < 10) blit(p, q.look[Math.floor(t * 5 + q.x) & 1], Math.round(q.x), road - 24, q.v < 0);
+      for (const q of people) if (q.v < 10) blit(p, q.look[Math.floor(q.x / 2) & 1], Math.round(q.x), road - 24, q.v < 0);
       blit(p, teaStall[Math.floor(t * 1.5) % 2], s, road - 60);
       // A customer with a glass of tea.
       if (s > 40) { const look = walker(C.yellow, C.steel5, C.ink)[0]; blit(p, look, s - 15, road - 22); rect(p, s - 6, road - 15 - (Math.floor(t * 0.7) % 3 ? 0 : 3), 3, 4, C.ink); rect(p, s - 5, road - 14 - (Math.floor(t * 0.7) % 3 ? 0 : 3), 1, 2, C.brownLight); }
-      for (const q of people) if (q.v >= 10) blit(p, q.look[Math.floor(t * 6 + q.x) & 1], Math.round(q.x), road - 22);
+      for (const q of people) if (q.v >= 10) blit(p, q.look[Math.floor(q.x / 2) & 1], Math.round(q.x), road - 22);
       for (const near of [false, true]) for (const v of traffic) {
         if (v.near !== near) continue;
         const a = v.art[Math.floor(Math.abs(v.x) / 3) % 2];

@@ -60,9 +60,3 @@ export const trolley: Pix = drawn(23, 25, (p) => {
   rect(p, 11, 24, 2, 1, C.ink);
   dot(p, 13, 23, C.ink);
 });
-
-/** Diagonal stripes for the modules that were built together; repeats both ways. */
-export const hatch: Pix = drawn(8, 8, (p) => {
-  rect(p, 0, 0, 8, 8, C.white);
-  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if ((x + y) % 8 < 3) dot(p, x, y, C.steel2);
-});

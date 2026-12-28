@@ -1,19 +1,20 @@
-// The hall under the name: seven ERP modules as stations on one line. An order comes in on the left as a
-// quotation and leaves on the right as a finished steel frame with its bill.
+// The hall under the name: five stations on one line. An order comes in on the left as a sheet of paper
+// and leaves on the right as a finished steel frame with its bill.
 // Nothing here touches the page: tick() moves things, draw() paints them into a picture.
 import { C, blit, box, disc, dot, line, mix, outlined, pix, poly, rect, type Pix } from '../art/pix.ts';
-import { clerk, worker } from '../art/people.ts';
-import { digits } from '../art/glyphs.ts';
+import { worker } from '../art/people.ts';
+import { write } from '../art/glyphs.ts';
 import { dither } from './scene.ts';
 
 export const HEIGHT = 104;
-export const STATIONS = 7;
+const STATIONS = 5;
+const [RACK, PRESS, TRUCK, WELD, BILL] = [0, 1, 2, 3, 4];
 const BELT = 76; // where the goods stand
 const FLOOR = 95;
 const RAIL = 5;
 const SPEED = 38; // pixels per second
 /** Seconds of work at each station. */
-const WORK = [1.6, 1.9, 1.9, 1.5, 2.4, 2.4, 1.9];
+const WORK = [1.9, 1.5, 2.4, 2.4, 1.9];
 
 interface Order { x: number; at: number; left: number; form: number; hop: number }
 interface Bit { x: number; y: number; vx: number; vy: number; life: number; c: number; g: number }
@@ -23,13 +24,11 @@ export interface Factory {
   gap: number;
   t: number;
   orders: Order[];
-  waiting: number;
   pause: number;
-  billed: number;
   crane: { x: number; drop: number; aim: number; load: boolean };
   bits: Bit[];
   shake: number;
-  /** The station each order is being worked on, for lighting up the labels. */
+  /** The stations that are working on an order. */
   busy: boolean[];
   wall?: { key: string; art: Pix };
 }
@@ -38,12 +37,12 @@ const centre = (f: Factory, i: number) => Math.round(f.gap * (i + 0.5));
 
 export function create(w: number): Factory {
   const f: Factory = {
-    w, gap: w / STATIONS, t: 0, orders: [], waiting: 0, pause: 1, billed: 0,
+    w, gap: w / STATIONS, t: 0, orders: [], pause: 1,
     crane: { x: 0, drop: 6, aim: 0, load: false }, bits: [], shake: 0, busy: Array(STATIONS).fill(false),
   };
-  f.crane.x = f.crane.aim = centre(f, 4);
+  f.crane.x = f.crane.aim = centre(f, TRUCK);
   // Start with the line already running.
-  for (const [at, done] of [[5, 0.35], [3, 0.1], [1, 0.4]]) f.orders.push({ x: centre(f, at), at, left: WORK[at] * (1 - done), form: at, hop: 0 });
+  for (const [at, done] of [[WELD, 0.35], [PRESS, 0.1]]) f.orders.push({ x: centre(f, at), at, left: WORK[at] * (1 - done), form: at, hop: 0 });
   return f;
 }
 
@@ -66,10 +65,9 @@ export function tick(f: Factory, dt: number) {
   f.shake = Math.max(0, f.shake - dt);
   const taken = (i: number, me?: Order) => f.orders.some((o) => o !== me && o.at === i);
 
-  // New orders: the ones asked for first, otherwise enough to keep the line busy.
+  // Enough new orders to keep the line busy.
   f.pause -= dt;
-  if (!taken(0) && (f.waiting > 0 || (f.pause <= 0 && f.orders.length < 3))) {
-    if (f.waiting > 0) f.waiting--;
+  if (!taken(RACK) && f.pause <= 0 && f.orders.length < 3) {
     f.orders.push({ x: -10, at: 0, left: -1, form: 0, hop: 0 });
     f.pause = 2.5;
   }
@@ -85,34 +83,34 @@ export function tick(f: Factory, dt: number) {
     }
     if (o.at >= STATIONS) continue;
     f.busy[o.at] = true;
-    // The crane has to arrive before procurement can start.
-    if (o.at === 4) {
+    // The crane has to arrive before the truck can be unloaded.
+    if (o.at === TRUCK) {
       f.crane.aim = goal;
-      if (Math.abs(f.crane.x - goal) > 1 && o.left > WORK[4] * 0.99) continue;
+      if (Math.abs(f.crane.x - goal) > 1 && o.left > WORK[TRUCK] * 0.99) continue;
     }
     const before = 1 - o.left / WORK[o.at];
     o.left -= dt;
     const now = 1 - o.left / WORK[o.at];
     const passed = (p: number) => before < p && now >= p;
-    if (o.at === 3 && (passed(0.22) || passed(0.68))) {
+    if (o.at === PRESS && (passed(0.22) || passed(0.68))) {
       f.shake = 0.12;
       burst(f, 10, goal, BELT - 2, [C.white, C.steel2, C.steel3], 90, 40);
-      o.form = 4;
+      o.form = 2;
     }
-    if (o.at === 4) {
+    if (o.at === TRUCK) {
       f.crane.load = now < 0.5;
       f.crane.drop = now < 0.5 ? 6 + Math.round((now / 0.5) * 42) : 6 + Math.round(((1 - now) / 0.5) * 42);
-      if (passed(0.5)) { o.form = 5; o.hop = 0.6; f.shake = 0.08; }
+      if (passed(0.5)) { o.form = 3; o.hop = 0.6; f.shake = 0.08; }
     }
-    if (o.at === 5 && now < 0.92) {
+    if (o.at === WELD && now < 0.92) {
       const tip = weldTip(f, now);
       if (Math.random() < 0.75) burst(f, 2, tip[0], tip[1], [C.white, C.yellow, C.orangeLight, C.yellowLight], 110, 70, 220);
-      if (passed(0.5)) o.form = 6;
+      if (passed(0.5)) o.form = 4;
     }
     if (o.left <= 0 && !taken(o.at + 1, o)) {
       if (o.form <= o.at) o.form = o.at + 1;
-      if (o.at === 6) { f.billed++; o.form = 7; burst(f, 14, goal + 20, BELT - 46, [C.yellow, C.orange, C.white], 80, 60); }
-      if (o.at === 4) f.crane.drop = 6;
+      if (o.at === BILL) burst(f, 14, goal + 20, BELT - 46, [C.yellow, C.orange, C.white], 80, 60);
+      if (o.at === TRUCK) f.crane.drop = 6;
       f.busy[o.at] = false;
       o.at++;
       o.left = -1;
@@ -121,15 +119,15 @@ export function tick(f: Factory, dt: number) {
   }
   f.orders = f.orders.filter((o) => o.x < f.w + 24);
 
-  const goal = f.busy[4] ? centre(f, 4) : f.crane.aim;
+  const goal = f.busy[TRUCK] ? centre(f, TRUCK) : f.crane.aim;
   f.crane.x += Math.max(-150 * dt, Math.min(150 * dt, goal - f.crane.x));
-  if (!f.busy[4]) f.crane.load = false;
+  if (!f.busy[TRUCK]) f.crane.load = false;
 
   for (const b of f.bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += b.g * dt; b.life -= dt; }
   f.bits = f.bits.filter((b) => b.life > 0 && b.y < FLOOR);
 }
 
-const weldTip = (f: Factory, p: number): [number, number] => [centre(f, 5) - 9 + Math.round(p * 20), BELT - 13 + Math.round(Math.sin(p * 20) * 2)];
+const weldTip = (f: Factory, p: number): [number, number] => [centre(f, WELD) - 9 + Math.round(p * 20), BELT - 13 + Math.round(Math.sin(p * 20) * 2)];
 
 // ---- goods on the line, by how far the order has come ----
 
@@ -148,12 +146,11 @@ const beam = (p: Pix, x: number, y: number, w: number) => {
   for (let i = x + 3; i < x + w - 1; i += 6) dot(p, i, y + 3, C.orangeLight);
 };
 const list = (p: Pix) => [3, 5, 7, 9, 11].forEach((y, i) => rect(p, 1, y, 2, 1, [C.orange, C.blue, C.green, C.orange, C.blue][i]));
-const priced = (p: Pix) => { list(p); rect(p, 4, 5, 8, 9, C.yellow); digits(p, '৳', 5, 8, C.ink); };
-const card = (stamped: boolean) => sheet((p) => {
+const stamped = (p: Pix) => {
   rect(p, 0, 0, 12, 14, C.blue);
   rect(p, 2, 2, 8, 1, C.white); rect(p, 2, 2, 1, 7, C.white); rect(p, 9, 2, 1, 7, C.white); rect(p, 2, 6, 8, 1, C.white);
-  if (stamped) { rect(p, 3, 8, 7, 5, C.red); [[4, 10], [5, 11], [6, 10], [7, 9]].forEach(([a, b]) => { dot(p, a, b, C.white); dot(p, a + 1, b, C.white); }); }
-});
+  rect(p, 3, 8, 7, 5, C.red); [[4, 10], [5, 11], [6, 10], [7, 9]].forEach(([a, b]) => { dot(p, a, b, C.white); dot(p, a + 1, b, C.white); });
+};
 const raw = () => {
   const p = pix(34, 17);
   beam(p, 0, 9, 34);
@@ -169,10 +166,10 @@ const frame = (billed: boolean) => {
   line(p, 5, 26, 32, 14, C.steel3); line(p, 5, 14, 32, 26, C.steel3);
   rect(p, 0, 25, 6, 2, C.steel4); rect(p, 32, 25, 6, 2, C.steel4);
   const o = outlined(p);
-  if (billed) { box(o, 13, 11, 13, 14, C.white); digits(o, '৳', 17, 15, C.ink); rect(o, 16, 22, 7, 1, C.steel3); }
+  if (billed) { box(o, 13, 11, 13, 14, C.white); write(o, '৳', 17, 15, C.ink); rect(o, 16, 22, 7, 1, C.steel3); }
   return o;
 };
-const GOODS: Pix[] = [sheet(), sheet(list), sheet(priced), card(false), card(true), raw(), frame(false), frame(true)];
+const GOODS: Pix[] = [sheet(), sheet(list), sheet(stamped), raw(), frame(false), frame(true)];
 
 // ---- stations; x is the middle, everything is measured up from the belt ----
 
@@ -180,20 +177,7 @@ const hazard = (p: Pix, x: number, y: number, w: number, h: number, shift = 0) =
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dot(p, x + i, y + j, (((i + j + shift) % 8) + 8) % 8 < 4 ? C.yellow : C.ink);
 };
 
-function quotation(p: Pix, x: number, t: number, work: number) {
-  box(p, x - 27, 28, 24, 20, C.white);
-  digits(p, '৳', x - 23, 34, C.orange);
-  [31, 34, 37, 40, 43].forEach((y, i) => rect(p, x - 17, y, [10, 7, 11, 8, 10][i], 1, C.steel3));
-  blit(p, clerk[work >= 0 && Math.floor(t * 8) % 2 ? 1 : 0], x + 4, BELT - 25);
-  box(p, x - 28, BELT - 11, 56, 20, C.brownLight); rect(p, x - 27, BELT - 8, 54, 16, C.brown);
-  rect(p, x - 14, BELT - 13, 5, 3, C.ink);
-  box(p, x - 22, BELT - 26, 21, 14, C.steel4); box(p, x - 20, BELT - 24, 17, 10, C.ink);
-  const lines = work < 0 ? 3 : 1 + Math.floor(work * 4);
-  for (let i = 0; i < lines; i++) rect(p, x - 18, BELT - 22 + i * 2, [9, 12, 6, 11][i], 1, [C.yellow, C.greenLight, C.greenLight, C.greenLight][i]);
-  box(p, x + 17, BELT - 17, 11, 7, C.steel2); rect(p, x + 19, BELT - 14, 7, 1, C.ink);
-}
-
-function boq(p: Pix, x: number, t: number, work: number) {
+function rack(p: Pix, x: number, t: number, work: number) {
   const step = work < 0 ? -1 : Math.floor(work * 15);
   for (const px of [x - 27, x + 7]) box(p, px, 28, 4, FLOOR - 28, C.blue);
   [42, 56, 70].forEach((y, row) => {
@@ -208,21 +192,7 @@ function boq(p: Pix, x: number, t: number, work: number) {
   });
   blit(p, worker[work >= 0 && Math.floor(t * 5) % 2 ? 1 : 0], x + 13, BELT - 16);
   box(p, x + 12, 34, 16, 9, C.ink);
-  digits(p, String(work < 0 ? 0 : 4 + step * 3).padStart(3, '0'), x + 15, 36, C.orangeLight);
-}
-
-function cogs(p: Pix, x: number, t: number, work: number) {
-  box(p, x - 20, 24, 34, FLOOR - 24, C.orangeDark); rect(p, x - 19, 25, 30, FLOOR - 28, C.orange); rect(p, x - 19, 25, 30, 1, C.orangeLight);
-  box(p, x - 17, 28, 28, 13, C.ink);
-  const sum = work < 0 ? 0 : Math.floor(work * 9000 + ((t * 977) % 97));
-  digits(p, '৳', x - 15, 32, C.yellow); digits(p, String(sum).padStart(4, '0'), x - 7, 32, C.yellow);
-  const lit = work < 0 ? -1 : Math.floor(t * 11 * 7) % 16;
-  for (let i = 0; i < 16; i++) {
-    const kx = x - 16 + (i % 4) * 7; const ky = 44 + (i >> 2) * 7;
-    box(p, kx, ky + (lit === i ? 1 : 0), 6, 6, lit === i ? C.skyLight : i % 4 === 3 ? C.yellow : C.white);
-  }
-  const coins = work < 0 ? 2 : 2 + Math.floor(work * 9);
-  for (let i = 0; i < coins; i++) { const cx = x + 17 + (i % 3 === 1 ? 1 : 0); box(p, cx, BELT - 4 - i * 3, 11, 5, C.yellow); rect(p, cx + 7, BELT - 3 - i * 3, 3, 3, C.yellowDark); }
+  write(p, String(work < 0 ? 0 : 4 + step * 3).padStart(3, '0'), x + 15, 36, C.orangeLight);
 }
 
 const pressAt = (work: number) => {
@@ -256,7 +226,7 @@ function truckBack(p: Pix, x: number, y: number) {
   rect(p, x + 3, y + 22, 4, 2, C.red); rect(p, x + 31, y + 22, 4, 2, C.red);
   rect(p, x + 5, y + 26, 7, 6, C.ink); rect(p, x + 26, y + 26, 7, 6, C.ink);
 }
-function procurement(p: Pix, x: number, outside: number, road: number) {
+function truck(p: Pix, x: number, outside: number, road: number) {
   box(p, x - 28, 26, 56, FLOOR - 26, outside);
   rect(p, x - 27, 72, 54, FLOOR - 73, road);
   truckBack(p, x - 21, 50);
@@ -304,7 +274,7 @@ function weldArm(f: Factory, p: Pix, x: number, work: number) {
 function billing(p: Pix, x: number, t: number, work: number) {
   box(p, x - 25, 32, 38, FLOOR - 32, C.steel2); rect(p, x - 24, 33, 34, FLOOR - 35, C.white); rect(p, x - 24, 33, 34, 1, C.steel1);
   disc(p, x - 17, 21, 13, C.ink); disc(p, x - 16, 22, 11, C.white); disc(p, x - 12, 26, 3, C.ink); rect(p, x - 24, 32, 36, 1, C.ink);
-  box(p, x - 21, 35, 19, 11, C.ink); digits(p, '৳', x - 19, 39, C.greenLight);
+  box(p, x - 21, 35, 19, 11, C.ink); write(p, '৳', x - 19, 39, C.greenLight);
   if (work >= 0) for (let i = 0; i < Math.floor(work * 5); i++) rect(p, x - 11 + i * 2, 40, 1, 3, C.greenLight);
   box(p, x, 38, 8, 6, work >= 0 && Math.floor(t * 6) % 2 ? C.yellow : C.orange);
   rect(p, x - 21, 48, 28, 3, C.ink);
@@ -377,13 +347,11 @@ export function draw(f: Factory, p: Pix, night = false) {
   });
   const x = Array.from({ length: STATIONS }, (_, i) => centre(f, i));
 
-  quotation(p, x[0], f.t, work[0]);
-  boq(p, x[1], f.t, work[1]);
-  cogs(p, x[2], f.t, work[2]);
-  pressBack(p, x[3]);
-  procurement(p, x[4], night ? 0x18215e : C.sky, night ? 0x2b3170 : C.steel3);
-  weld(p, x[5], f.t, work[5]);
-  billing(p, x[6], f.t, work[6]);
+  rack(p, x[RACK], f.t, work[RACK]);
+  pressBack(p, x[PRESS]);
+  truck(p, x[TRUCK], night ? 0x18215e : C.sky, night ? 0x2b3170 : C.steel3);
+  weld(p, x[WELD], f.t, work[WELD]);
+  billing(p, x[BILL], f.t, work[BILL]);
 
   // The travelling crane.
   const cx = Math.round(f.crane.x); const drop = f.crane.drop;
@@ -393,8 +361,8 @@ export function draw(f: Factory, p: Pix, night = false) {
     const g = GOODS[o.form];
     blit(p, g, Math.round(o.x - g.w / 2), BELT - g.h + 1 - Math.round(Math.sin(o.hop * Math.PI) * 4));
   }
-  pressFront(p, x[3], work[3]);
-  weldArm(f, p, x[5], work[5]);
+  pressFront(p, x[PRESS], work[PRESS]);
+  weldArm(f, p, x[WELD], work[WELD]);
   rect(p, cx - 1, 14, 3, drop + 2, C.ink);
   box(p, cx - 10, RAIL - 3, 21, 12, C.yellow); hazard(p, cx - 9, RAIL + 4, 19, 4); rect(p, cx - 9, RAIL - 2, 19, 1, C.yellowLight);
   box(p, cx - 8, 14 + drop, 17, 7, C.red); rect(p, cx - 7, 15 + drop, 15, 1, C.orangeLight); rect(p, cx - 7, 18 + drop, 4, 2, C.white); rect(p, cx + 4, 18 + drop, 4, 2, C.white);

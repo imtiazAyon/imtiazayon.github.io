@@ -42,37 +42,63 @@ export const worker: Pix[] = [
 ..oooooooo..`,
 ].map((body, i) => outlined(art(hat + body + legs[i], key)));
 
-/** The person at the quotation desk, from the waist up. Two frames of typing. */
-export const clerk: Pix[] = [
-  `
-...KKKKKK...
-..KKKKKKKK..
-..KKKhhhhK..
-..KhhhhhhK..
-..dhhKhhKh..
-..dhhhhhhh..
-...dhhhhh...
-..BBWWWWBB..
-.BBBBWWBBBB.
-.BBBBWWBBBB.
-.BBBBBBBBBB.
-hhBBBBBBBB..
-.hhBBBBBBB..`,
-  `
-...KKKKKK...
-..KKKKKKKK..
-..KKKhhhhK..
-..KhhhhhhK..
-..dhhKhhKh..
-..dhhhhhhh..
-...dhhhhh...
-..BBWWWWBB..
-.BBBBWWBBBB.
-.BBBBWWBBBB.
-hBBBBBBBBBB.
-hhBBBBBBBB..
-..BBBBBBBB..`,
-].map((p) => outlined(art(p, key)));
+const short = `
+.....HHHHHH...
+....HHHHHHHH..
+....HHHHhhhH..
+....HHhhhhhh..
+....dhhhKhKh..
+....dhhhhhhh..
+.....dhhhhh...`;
+const braids = `
+.....HHHHHH...
+....HHHHHHHH..
+...HHHHHhhhH..
+...HHHHhhhhh..
+...HdhhhKhKh..
+..RRdhhhhhhh..
+..HHHdhhhhh...`;
+
+/** t is the tie, the sash or the scarf. The second frame swings the front arm. */
+const shirts = [`
+....TTTTttTT..
+...TTTTTttTTT.
+...hTTTTtTTTh.
+...hTTTTTTTTh.`, `
+....TTTTttTThh
+...TTTTTttTTT.
+...hTTTTtTTT..
+...hTTTTTTTT..`];
+const shirtsWithBag = [`
+.AAKTTTTttTT..
+AAAKTTTTttTTT.
+AaaKTTTTtTTTh.
+AAAKTTTTTTTTh.`, `
+.AAKTTTTttTThh
+AAAKTTTTttTTT.
+AaaKTTTTtTTT..
+AAAKTTTTTTTT..`];
+const trousers = [`
+....LLLLLLLL..
+....LLL..LLL..
+....LLL..LLL..
+....SSS..SSS..`, `
+....LLLLLLLL..
+...LLLL..LLL..
+..LLL.....LLL.
+..SSS.....SSS.`];
+
+interface Look { top: number; trim: number; legs: number; hair?: number; braids?: boolean; bag?: [number, number]; tall?: boolean }
+
+/** Someone on the way to school, facing right, built like the steel worker. Two frames, one for each half of a step. */
+export const person = (l: Look): Pix[] => [0, 1].map((f) => {
+  const shirt = (l.bag ? shirtsWithBag : shirts)[f];
+  const waist = l.tall ? '\n....TTTTTTTT..' : '';
+  return outlined(art((l.braids ? braids : short) + shirt + waist + trousers[f], {
+    K: C.ink, h: C.skin, d: C.skinDark, S: C.steel5, R: C.red,
+    H: l.hair ?? C.ink, T: l.top, t: l.trim, L: l.legs, A: l.bag?.[0] ?? C.ink, a: l.bag?.[1] ?? C.ink,
+  }));
+});
 
 const crowKey = { K: C.ink, '5': C.steel5, '3': C.steel3, W: C.white };
 /** A house crow. 0 and 1 stand, 2 and 3 fly. */

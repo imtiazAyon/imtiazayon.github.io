@@ -1,0 +1,11 @@
+---
+// The skills used in a job or project, as tags.
+import { kind, type Skill } from '../data/site.ts';
+
+interface Props {
+  of: readonly Skill[];
+}
+---
+<ul class="skills" aria-label="Skills used">
+  {Astro.props.of.map((skill) => <li class={kind(skill)}>{skill}</li>)}
+</ul>

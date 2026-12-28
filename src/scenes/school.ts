@@ -1,15 +1,25 @@
 // A school in the morning. Staff check in on their phone, which only works inside the marked area around the building.
-import { C, blit, box, disc, dot, line, mix, pix, poly, rect, type Pix } from '../art/pix.ts';
-import { walker } from '../art/people.ts';
+import { C, CLEAR, blit, box, disc, dot, line, mix, pix, poly, rect, type Pix } from '../art/pix.ts';
+import { person } from '../art/people.ts';
 import { random, type Scene } from './scene.ts';
 
 export const HEIGHT = 84;
 const GROUND = 72;
 
-interface Person { x: number; v: number; look: Pix[]; staff: boolean; checked: number }
+const SPEED = 12; // everyone walks at the same speed, so nobody walks through anybody
+const STRIDE = 2.6; // pixels for each half of a step
 
-const STAFF = [walker(C.white, C.steel5, C.ink), walker(C.pink, C.pinkDark, C.ink, true), walker(C.blue, C.steel5, C.steel3)];
-const PUPIL = [walker(C.white, C.blueDark, C.ink), walker(C.white, C.greenDark, C.ink)];
+interface Person { x: number; look: Pix[]; staff: boolean }
+
+// In the order they arrive. Staff have a phone instead of a school bag.
+const LOOKS = [
+  { staff: false, look: person({ top: C.white, trim: C.red, legs: C.blueDark, bag: [C.orange, C.orangeDark] }) },
+  { staff: false, look: person({ top: C.blue, trim: C.white, legs: C.white, braids: true, bag: [C.pink, C.pinkDark] }) },
+  { staff: true, look: person({ top: C.skyLight, trim: C.blueDark, legs: C.steel5, tall: true }) },
+  { staff: false, look: person({ top: C.white, trim: C.red, legs: C.blueDark, hair: C.brownDark, bag: [C.green, C.greenDark] }) },
+  { staff: false, look: person({ top: C.blue, trim: C.white, legs: C.white, braids: true, bag: [C.yellow, C.yellowDark] }) },
+  { staff: true, look: person({ top: C.pink, trim: C.yellow, legs: C.pinkDark, braids: true, tall: true }) },
+];
 
 export function school(): Scene {
   let w = 0;
@@ -22,6 +32,8 @@ export function school(): Scene {
   const right = () => w - 6;
   const left = () => Math.max(44, w - 132);
   const gate = () => left() - 12;
+  // The inside of the entrance, 16 pixels wide.
+  const door = () => Math.round((left() + right()) / 2) - 8;
 
   function backdrop(night: boolean) {
     const p = pix(w, h, night ? 0x232c72 : C.skyLight);
@@ -71,20 +83,12 @@ export function school(): Scene {
       t += dt;
       next -= dt;
       if (next <= 0) {
-        const staff = count % 3 === 0;
-        const set = staff ? STAFF : PUPIL;
-        people.push({ x: -12, v: 13 + ((count * 5) % 7), look: set[Math.floor(count / 2) % set.length], staff, checked: 0 });
+        people.push({ x: -16, ...LOOKS[count % LOOKS.length] });
         count++;
-        next = 1.5 + ((count * 7) % 5) * 0.35;
+        next = 2.3 + ((count * 7) % 5) * 0.3;
       }
-      const door = Math.round((left() + right()) / 2) - 6;
-      for (const p of people) {
-        // Staff stop just inside the line to check in.
-        if (p.staff && p.x > gate() + 4 && p.checked < 1.1) p.checked += dt;
-        else p.x += p.v * dt;
-        if (p.checked >= 1.1) p.checked += dt;
-      }
-      people = people.filter((p) => p.x < door);
+      for (const p of people) p.x += SPEED * dt;
+      people = people.filter((p) => p.x < door() + 16);
     },
     draw(p, night) {
       if (back?.night !== night) back = { night, art: backdrop(night) };
@@ -99,20 +103,24 @@ export function school(): Scene {
         const half = Math.round(Math.sqrt(Math.max(0, 25 - (i - 11) ** 2)));
         if (half) rect(p, fx + i, y + 7 - half + 1, 1, half * 2 - 1, 0xf0384a);
       }
+      const d = door();
+      // The door is open while someone goes in; whoever is past the frame is behind the wall.
+      if (people.some((q) => q.x > d - 16)) { rect(p, d, g - 19, 16, 19, C.brownDark); rect(p, d, g - 19, 2, 19, C.brown); rect(p, d + 14, g - 19, 2, 19, C.brown); }
       for (const q of people) {
-        const frame = q.look[q.staff && q.checked > 0 && q.checked < 1.1 ? 0 : Math.floor(t * 6 + q.x) & 1];
-        const y = g + 5 - frame.h;
+        const frame = q.look[Math.floor(q.x / STRIDE) & 1];
         const x = Math.round(q.x);
-        blit(p, frame, x, y);
-        if (!q.staff) { box(p, x, y + 7, 4, 7, [C.orange, C.blue, C.pink][Math.floor(q.v) % 3]); continue; }
-        // The phone and what it answers.
-        box(p, x + 9, y + 7, 4, 6, C.white);
-        const inside = q.checked > 0.45;
-        if (q.checked < 2.4) {
-          box(p, x + 2, y - 13, 13, 11, inside ? C.green : C.white); rect(p, x + 7, y - 3, 3, 1, inside ? C.green : C.white); dot(p, x + 8, y - 2, C.ink);
-          if (inside) { line(p, x + 5, y - 8, x + 7, y - 6, C.white, 2); line(p, x + 7, y - 6, x + 11, y - 10, C.white, 2); }
-          else for (const k of [0, 1, 2]) rect(p, x + 5 + k * 3, y - 8, 2, 2, Math.floor(t * 5) % 3 === k ? C.ink : mix(C.ink, C.white, 0.6));
-        }
+        // Up from the path to the door step just before the entrance.
+        const y = g + Math.max(0, Math.min(5, Math.ceil((d - x) / 2))) - frame.h;
+        blit(p, x > d ? { ...frame, d: frame.d.map((c, i) => (x + (i % frame.w) < d + 16 ? c : CLEAR)) } : frame, x, y);
+        // The phone, and what it answers once its owner is inside the area.
+        if (!q.staff || x > d - 4) continue;
+        box(p, x + 12, y + 8, 4, 6, C.white);
+        const past = x + 8 - gate();
+        if (past < -14 || past > 24) continue;
+        const inside = past >= 0;
+        box(p, x + 2, y - 13, 13, 11, inside ? C.green : C.white); rect(p, x + 7, y - 3, 3, 1, inside ? C.green : C.white); dot(p, x + 8, y - 2, C.ink);
+        if (inside) { line(p, x + 5, y - 8, x + 7, y - 6, C.white, 2); line(p, x + 7, y - 6, x + 11, y - 10, C.white, 2); }
+        else for (const k of [0, 1, 2]) rect(p, x + 5 + k * 3, y - 8, 2, 2, Math.floor(t * 5) % 3 === k ? C.ink : mix(C.ink, C.white, 0.6));
       }
     },
   };

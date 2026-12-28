@@ -3,19 +3,21 @@ import '@fontsource-variable/archivo';
 import '@fontsource/jersey-10/latin.css';
 import '../styles/site.css';
 import { meaning, word, words } from '../art/bangla.ts';
-import { branch, card, cat, envelope, moon, paper, projects as icons, sun } from '../art/icons.ts';
+import { branch, card, cat, envelope, moon, paper, pause, play, projects as icons, sun } from '../art/icons.ts';
 import { crow, worker } from '../art/people.ts';
 import { C } from '../art/pix.ts';
 import { gantry, parliament } from '../art/places.ts';
 import { dataUri } from '../art/png.ts';
 import { sign } from '../art/sign.ts';
-import { beam, hatch, jib, trolley } from '../art/steel.ts';
+import { beam, jib, trolley } from '../art/steel.ts';
+import Skills from '../components/Skills.astro';
 import Sprite from '../components/Sprite.astro';
 import Stage from '../components/Stage.astro';
-import { jobs, links, modules, skills, smallProjects } from '../data/site.ts';
+import { jobs, links, projectSkills, repo, smallProjects } from '../data/site.ts';
 import jersey from '@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2?url';
 import { HEIGHT as HALL } from '../scenes/factory.ts';
 import { HEIGHT as GRID, WIDTH as GRID_WIDTH } from '../scenes/pages.ts';
+import { HEIGHT as QUERY } from '../scenes/query.ts';
 import { HEIGHT as SCHOOL } from '../scenes/school.ts';
 
 const title = 'Mohammad Rakib Imtiaz, Software Engineer in Dhaka';
@@ -27,7 +29,7 @@ const name = sign(['MOHAMMAD', 'RAKIB', 'IMTIAZ'], [steel, steel, steel]);
 const first = words.length - 1;
 const colours = { stem: C.ink, form: C.orangeDark, case: C.blueDark };
 // Strips that the style sheet repeats across the page.
-const strips = Object.entries({ jib, beam, hatch }).map(([key, art]) => `--art-${key}:url(${dataUri(art)})`).join(';');
+const strips = Object.entries({ jib, beam }).map(([key, art]) => `--art-${key}:url(${dataUri(art)})`).join(';');
 ---
 <!doctype html>
 <html lang="en">
@@ -65,7 +67,7 @@ const strips = Object.entries({ jib, beam, hatch }).map(([key, art]) => `--art-$
         addEventListener('resize', fit);
       })();
     </script>
-    <noscript><style>.hall .stage, .job .stage, .pair .stage, .controls, .forms, #theme { display: none !important; }</style></noscript>
+    <noscript><style>.hall, .job .stage, .pair .stage, .forms, #theme, #pause { display: none !important; }</style></noscript>
   </head>
   <body>
     <a class="skip button" href="#main">Skip to content</a>
@@ -75,13 +77,18 @@ const strips = Object.entries({ jib, beam, hatch }).map(([key, art]) => `--art-$
         <nav aria-label="Main">
           <a class="tag" href="#work">Work</a>
           <a class="tag" href="#projects">Projects</a>
-          <a class="tag" href="#skills">Skills</a>
           <a class="tag" href="#contact">Contact</a>
         </nav>
-        <button class="tag" id="theme" type="button" aria-label="Switch between day and night">
-          <Sprite art={sun} class="for-night" />
-          <Sprite art={moon} class="for-day" />
-        </button>
+        <div class="switches">
+          <button class="tag" id="pause" type="button" aria-label="Pause the animations">
+            <Sprite art={pause} class="for-moving" />
+            <Sprite art={play} class="for-paused" />
+          </button>
+          <button class="tag" id="theme" type="button" aria-label="Switch between day and night">
+            <Sprite art={sun} class="for-night" />
+            <Sprite art={moon} class="for-day" />
+          </button>
+        </div>
       </div>
     </header>
 
@@ -113,39 +120,9 @@ const strips = Object.entries({ jib, beam, hatch }).map(([key, art]) => `--art-$
       </section>
       <div class="beam" aria-hidden="true"></div>
 
-      <section class="line" aria-labelledby="line-title">
-        <div class="hall">
-          <div class="floor">
-            <Stage scene="factory" rows={HALL} />
-            <ol class="stations">
-              {modules.map((m) => (
-                <li>
-                  <button type="button" class:list={{ own: m.own }} aria-pressed="false" data-name={m.name} data-about={m.about}>
-                    <strong>{m.name}</strong>
-                    <span>{m.own ? 'Built' : 'Assisted'}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
-        <div class="desk">
-          <div class="wrap">
-            <div>
-              <h2 id="line-title">How an order moves through the ERP</h2>
-              <p id="station-text" aria-live="polite">
-                Every steel order goes through seven modules. I built five of them and assisted with two.
-                Choose one to see what it does.
-              </p>
-            </div>
-            <div class="controls">
-              <p class="count"><span id="waiting">0</span> waiting <span id="billed">000</span> billed</p>
-              <button class="button" id="new-order" type="button">New order</button>
-              <button class="button white" id="pause" type="button">Pause</button>
-            </div>
-          </div>
-        </div>
-      </section>
+      <div class="hall">
+        <Stage scene="factory" rows={HALL} label="A factory line that turns an order into a steel frame" />
+      </div>
 
       <section class="work" id="work">
         <div class="wrap">
@@ -155,7 +132,8 @@ const strips = Object.entries({ jib, beam, hatch }).map(([key, art]) => `--art-$
               <div class="about">
                 <h3>{job.company}</h3>
                 <p class="role">{job.role}<span>{job.dates}</span></p>
-                <ul>{job.points.map((point) => <li>{point}</li>)}</ul>
+                <ul class="points">{job.points.map((point) => <li>{point}</li>)}</ul>
+                <Skills of={job.skills} />
               </div>
               <Stage scene={job.picture.scene} label={job.picture.label} rows={GRID} class="fill" />
             </article>
@@ -167,6 +145,19 @@ const strips = Object.entries({ jib, beam, hatch }).map(([key, art]) => `--art-$
       <section class="projects" id="projects">
         <div class="wrap">
           <h2>Projects</h2>
+          <article class="job box">
+            <div class="about">
+              <h3><a href={repo('erp-query-assistant')}>ERP query assistant</a></h3>
+              <p>
+                A Django app that answers questions about a manufacturer’s ERP data in plain English. The Claude
+                language model writes the SQL. The app checks it, runs it as a database user that can only read,
+                and shows the answer with the rows and the SQL behind it.
+              </p>
+              <p>The company and its data are made up. The repository has tests and an evaluation with 66 questions.</p>
+              <Skills of={projectSkills.assistant} />
+            </div>
+            <Stage scene="query" rows={QUERY} label="A question is typed, SQL is written for it, and a small table comes back" class="fill" />
+          </article>
           <div class="pair">
             <article class="box">
               <Stage scene="school" rows={SCHOOL} label="Staff checking in on their phones in front of a school" />
@@ -176,7 +167,7 @@ const strips = Object.entries({ jib, beam, hatch }).map(([key, art]) => `--art-$
                   I developed the academic, admin, admission, exam and marks modules, with access set for each role and page.
                   Employees check in from an approved place on a registered device.
                 </p>
-                <p class="tools">Oracle APEX, PL/SQL, JavaScript, Docker</p>
+                <Skills of={projectSkills.school} />
               </div>
             </article>
             <article class="box">
@@ -199,7 +190,7 @@ const strips = Object.entries({ jib, beam, hatch }).map(([key, art]) => `--art-$
                   For my master’s thesis I wrote a computer grammar of Bangla, then used it to generate
                   Bangla descriptions for Wikidata. The word forms above come from it.
                 </p>
-                <p class="tools">Grammatical Framework, Python</p>
+                <Skills of={projectSkills.grammar} />
               </div>
             </article>
           </div>
@@ -212,7 +203,7 @@ const strips = Object.entries({ jib, beam, hatch }).map(([key, art]) => `--art-$
                 <div class="about">
                   <h4><a href={p.url}>{p.name}</a></h4>
                   <p>{p.text}</p>
-                  <p class="tools">{p.tools}</p>
+                  <Skills of={p.skills} />
                 </div>
               </li>
             ))}
@@ -220,22 +211,6 @@ const strips = Object.entries({ jib, beam, hatch }).map(([key, art]) => `--art-$
         </div>
       </section>
       <div class="beam" aria-hidden="true"><Sprite art={worker} class="walker" /></div>
-
-      <section class="skills" id="skills">
-        <div class="wrap">
-          <h2>Skills</h2>
-          <dl class="rack">
-            {skills.map(([group, list]) => (
-              <div>
-                <dt>{group}</dt>
-                {list.map((s) => <dd>{s}</dd>)}
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-
-      <div class="beam" aria-hidden="true"></div>
 
       <section class="education">
         <div class="wrap">

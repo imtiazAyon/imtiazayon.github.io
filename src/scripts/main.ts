@@ -1,6 +1,7 @@
 import * as line from '../scenes/factory.ts';
 import { map } from '../scenes/map.ts';
 import { pages } from '../scenes/pages.ts';
+import { query } from '../scenes/query.ts';
 import { school } from '../scenes/school.ts';
 import { sky } from '../scenes/sky.ts';
 import { street } from '../scenes/street.ts';
@@ -10,57 +11,15 @@ const root = document.documentElement;
 const one = <T extends Element = HTMLElement>(selector: string) => document.querySelector<T & Element>(selector)!;
 const all = <T extends Element = HTMLElement>(selector: string) => [...document.querySelectorAll<T & Element>(selector)];
 
-// ---- the order line, its buttons and the text on the desk ----
+// ---- the pictures ----
 
 const factory = line.create(480);
-const stations = all<HTMLButtonElement>('.stations button');
-const text = one('#station-text');
-const intro = text.innerHTML;
-const billed = one('#billed');
-const waiting = one('#waiting');
-let chosen = -1;
-
-const show = (to: HTMLElement, value: string) => { if (to.textContent !== value) to.textContent = value; };
-
-function choose(i: number) {
-  chosen = i === chosen ? -1 : i;
-  stations.forEach((b, k) => b.setAttribute('aria-pressed', String(k === chosen)));
-  if (chosen < 0) text.innerHTML = intro;
-  else {
-    const name = document.createElement('strong');
-    name.textContent = stations[chosen].dataset.name!;
-    text.replaceChildren(name, ` ${stations[chosen].dataset.about}`);
-  }
-}
-stations.forEach((b, i) => {
-  b.addEventListener('click', () => choose(i));
-  // On small screens the line is wider than the window.
-  b.addEventListener('focus', () => b.scrollIntoView({ block: 'nearest', inline: 'center' }));
-});
-
 stage('factory', {
   size: (w) => line.resize(factory, w),
-  tick(dt) {
-    line.tick(factory, dt);
-    stations.forEach((b, i) => b.classList.toggle('busy', factory.busy[i]));
-    show(billed, String(factory.billed).padStart(3, '0'));
-    show(waiting, String(factory.waiting));
-  },
+  tick: (dt) => line.tick(factory, dt),
   draw: (p, night) => line.draw(factory, p, night),
   point: (at) => { if (at) factory.crane.aim = Math.max(12, Math.min(factory.w - 12, at.x)); },
-  press: (at) => choose(Math.min(line.STATIONS - 1, Math.floor(at.x / factory.gap))),
 }, 7);
-
-const pause = one<HTMLButtonElement>('#pause');
-const showPause = () => { pause.textContent = isPaused() ? 'Play' : 'Pause'; };
-pause.addEventListener('click', () => { setPaused(!isPaused()); showPause(); });
-one('#new-order').addEventListener('click', () => {
-  factory.waiting = Math.min(9, factory.waiting + 1);
-  show(waiting, String(factory.waiting));
-  if (isPaused()) { setPaused(false); showPause(); }
-});
-
-// ---- the other pictures ----
 
 const roof = sky();
 const sign = one('.sign');
@@ -76,10 +35,15 @@ addEventListener('resize', placeChimney);
 stage('sky', roof, 6);
 stage('pages', pages(), 7);
 stage('map', map(), 5);
-stage('school', school(), 8.2);
+stage('query', query(), 6);
+stage('school', school(), 12);
 stage('street', street(), 3);
-showPause();
 start();
+
+const pause = one<HTMLButtonElement>('#pause');
+const showPause = () => pause.setAttribute('aria-label', isPaused() ? 'Play the animations' : 'Pause the animations');
+showPause();
+pause.addEventListener('click', () => { setPaused(!isPaused()); showPause(); });
 
 // ---- day and night ----
 
